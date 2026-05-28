@@ -1,5 +1,7 @@
 # TUF Firefox Enhancer
 
+# TUFExtension
+
 Firefox WebExtension for the Striver A2Z sheet on takeUforward.
 
 It adds external practice badges such as `LC`, `GFG`, and `CN` in the `Practice` column for the Striver A2Z sheet.

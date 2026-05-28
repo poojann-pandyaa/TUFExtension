@@ -12,6 +12,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  white-space: nowrap;
   min-width: 2rem;
   height: 1.45rem;
   padding: 0 0.45rem;
@@ -44,6 +45,10 @@
 .tufx-link-badge--code360,
 .tufx-link-badge--codingninjas {
   background: linear-gradient(135deg, #ff6f3c, #ffb347);
+}
+
+.tufx-link-badge--custom {
+  background: linear-gradient(135deg, #64748b, #94a3b8);
 }
 
 .tufx-link-badge--interviewbit {

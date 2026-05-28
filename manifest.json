@@ -24,7 +24,7 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "platform-links.json"
+        "platform-links.csv"
       ],
       "matches": [
         "https://takeuforward.org/*"

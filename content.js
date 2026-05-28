@@ -7,6 +7,7 @@
   const ROW_SELECTOR = "tbody tr";
   const SCRIPT_TEXT_SELECTOR = "script";
   const MISSING_RECORD = Symbol("missing-record");
+  const STATIC_MAPPING_RESOURCE = "platform-links.csv";
 
   const runtimeApi = globalThis.browser || globalThis.chrome;
 
@@ -34,17 +35,145 @@
     return rawValue.replace(/\\u0026/g, "&").trim();
   }
 
+  function parseCsv(text) {
+    const rows = [];
+    const normalized = String(text || "").replace(/^\uFEFF/, "");
+    let currentRow = [];
+    let currentField = "";
+    let inQuotes = false;
+
+    for (let index = 0; index < normalized.length; index += 1) {
+      const character = normalized[index];
+      const nextCharacter = normalized[index + 1];
+
+      if (inQuotes) {
+        if (character === '"') {
+          if (nextCharacter === '"') {
+            currentField += '"';
+            index += 1;
+          } else {
+            inQuotes = false;
+          }
+        } else {
+          currentField += character;
+        }
+        continue;
+      }
+
+      if (character === '"') {
+        inQuotes = true;
+        continue;
+      }
+
+      if (character === ",") {
+        currentRow.push(currentField);
+        currentField = "";
+        continue;
+      }
+
+      if (character === "\r") {
+        continue;
+      }
+
+      if (character === "\n") {
+        currentRow.push(currentField);
+        rows.push(currentRow);
+        currentRow = [];
+        currentField = "";
+        continue;
+      }
+
+      currentField += character;
+    }
+
+    currentRow.push(currentField);
+    rows.push(currentRow);
+
+    return rows.filter((row) => row.some((value) => value.trim() !== ""));
+  }
+
+  function csvRowsToObjects(text) {
+    const rows = parseCsv(text);
+
+    if (rows.length === 0) {
+      return [];
+    }
+
+    const headers = rows[0].map((value) => normalizeText(value));
+
+    return rows.slice(1).map((row) => {
+      const entry = {};
+      headers.forEach((header, index) => {
+        entry[header] = (row[index] || "").trim();
+      });
+      return entry;
+    });
+  }
+
+  function parseCustomLinks(rawValue) {
+    const value = (rawValue || "").trim();
+
+    if (!value) {
+      return [];
+    }
+
+    return value
+      .split(/\s*;\s*/g)
+      .map((segment) => segment.trim())
+      .filter(Boolean)
+      .map((segment) => {
+        const separatorIndex = segment.indexOf("|");
+
+        if (separatorIndex === -1) {
+          return null;
+        }
+
+        const label = segment.slice(0, separatorIndex).trim();
+        const url = segment.slice(separatorIndex + 1).trim();
+
+        if (!label || !url) {
+          return null;
+        }
+
+        return {
+          key: "custom",
+          label,
+          title: `Open ${label}`,
+          url
+        };
+      })
+      .filter(Boolean);
+  }
+
+  function rowToLinks(row) {
+    const customLinks = parseCustomLinks(row.custom_links);
+    const links = {
+      leetcode: row.leetcode || "",
+      gfg: row.gfg || "",
+      cn: row.cn || "",
+      customLinks
+    };
+
+    return links;
+  }
+
   function createStaticLinksMap(items) {
     const map = new Map();
 
     for (const item of items) {
-      const normalized = normalizeText(item.problemName);
+      const normalized = normalizeText(item.problem_name);
 
-      if (!normalized || !item.links) {
+      if (!normalized) {
         continue;
       }
 
-      map.set(normalized, item.links);
+      const links = rowToLinks(item);
+
+      if (!links.leetcode && !links.gfg && !links.cn && links.customLinks.length === 0) {
+        continue;
+      }
+
+      map.set(normalized, links);
     }
 
     return map;
@@ -52,13 +181,13 @@
 
   async function loadStaticMapping() {
     try {
-      const response = await fetch(runtimeApi.runtime.getURL("platform-links.json"));
+      const response = await fetch(runtimeApi.runtime.getURL(STATIC_MAPPING_RESOURCE));
 
       if (!response.ok) {
         throw new Error(`Failed to load mapping: ${response.status}`);
       }
 
-      const items = await response.json();
+      const items = csvRowsToObjects(await response.text());
       staticLinksByName = createStaticLinksMap(items);
     } catch (error) {
       console.error("TUF Firefox Enhancer: unable to load static mapping", error);
@@ -142,8 +271,19 @@
 
       const links = {
         leetcode: extractField(recordText, "leetcode"),
-        external: extractField(recordText, "link")
+        customLinks: []
       };
+
+      const externalLink = extractField(recordText, "link");
+
+      if (externalLink) {
+        links.customLinks.push({
+          key: "custom",
+          label: "EXT",
+          title: "Open external practice link",
+          url: externalLink
+        });
+      }
 
       currentPageLinksByName.set(titleIndexKey, links);
       return links;
@@ -174,19 +314,29 @@
     const labelMap = {
       leetcode: "LC",
       gfg: "GFG",
-      cn: "CN",
-      external: "EXT"
+      cn: "CN"
     };
 
     const titleMap = {
       leetcode: "Open on LeetCode",
       gfg: "Open on GeeksforGeeks",
-      cn: "Open on Coding Ninjas",
-      external: "Open external practice link"
+      cn: "Open on Coding Ninjas"
     };
 
     anchor.textContent = labelMap[platformKey] || platformKey.toUpperCase();
     anchor.title = titleMap[platformKey] || "Open practice link";
+    anchor.setAttribute("aria-label", anchor.title);
+    return anchor;
+  }
+
+  function createCustomBadge(link) {
+    const anchor = document.createElement("a");
+    anchor.className = "tufx-link-badge tufx-link-badge--custom";
+    anchor.href = link.url;
+    anchor.target = "_blank";
+    anchor.rel = "noreferrer";
+    anchor.textContent = link.label;
+    anchor.title = link.title || `Open ${link.label}`;
     anchor.setAttribute("aria-label", anchor.title);
     return anchor;
   }
@@ -196,12 +346,16 @@
     wrapper.className = "tufx-link-list";
     wrapper.setAttribute(INJECTED_ATTR, "true");
 
-    for (const key of ["gfg", "cn", "leetcode", "external"]) {
+    for (const key of ["gfg", "cn", "leetcode"]) {
       if (!links[key]) {
         continue;
       }
 
       wrapper.appendChild(createBadge(key, links[key]));
+    }
+
+    for (const link of links.customLinks || []) {
+      wrapper.appendChild(createCustomBadge(link));
     }
 
     return wrapper;
@@ -214,9 +368,9 @@
       return;
     }
 
-    const visibleLinks = ["gfg", "cn", "leetcode", "external"].filter((key) => links[key]);
+    const visibleLinks = ["gfg", "cn", "leetcode"].filter((key) => links[key]);
 
-    if (visibleLinks.length === 0) {
+    if (visibleLinks.length === 0 && (links.customLinks || []).length === 0) {
       return;
     }
 

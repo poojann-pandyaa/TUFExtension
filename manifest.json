@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "TUF Firefox Enhancer",
+  "version": "0.1.0",
+  "description": "Adds external practice links next to Striver Sheet problems on takeUforward.",
+  "homepage_url": "https://takeuforward.org/dsa/strivers-a2z-sheet-learn-dsa-a-to-z",
+  "host_permissions": [
+    "https://takeuforward.org/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://takeuforward.org/dsa/strivers-a2z-sheet-learn-dsa-a-to-z*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "platform-links.json"
+      ],
+      "matches": [
+        "https://takeuforward.org/*"
+      ]
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "tuf-firefox-enhancer@local",
+      "strict_min_version": "109.0"
+    }
+  }
+}

@@ -1,0 +1,74 @@
+.tufx-link-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin-left: 0;
+  vertical-align: middle;
+}
+
+.tufx-link-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  height: 1.45rem;
+  padding: 0 0.45rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  color: #f5f7fb;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.14);
+  transition: transform 120ms ease, opacity 120ms ease, box-shadow 120ms ease;
+}
+
+.tufx-link-badge:hover {
+  opacity: 0.95;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+}
+
+.tufx-link-badge--leetcode {
+  background: linear-gradient(135deg, #ff8c42, #ff5a36);
+}
+
+.tufx-link-badge--gfg {
+  background: linear-gradient(135deg, #1f8a46, #33b864);
+}
+
+.tufx-link-badge--code360,
+.tufx-link-badge--codingninjas {
+  background: linear-gradient(135deg, #ff6f3c, #ffb347);
+}
+
+.tufx-link-badge--interviewbit {
+  background: linear-gradient(135deg, #445bff, #6f87ff);
+}
+
+.tufx-link-badge--external {
+  background: linear-gradient(135deg, #556070, #7a8799);
+}
+
+td:nth-child(6) [data-tuf-firefox-enhancer="true"] {
+  margin-left: 0;
+  justify-content: center;
+}
+
+@media (max-width: 768px) {
+  .tufx-link-list {
+    gap: 0.3rem;
+    margin-top: 0.4rem;
+  }
+
+  .tufx-link-badge {
+    min-width: 2.15rem;
+    height: 1.45rem;
+    padding: 0 0.45rem;
+    font-size: 0.62rem;
+  }
+}
